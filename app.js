@@ -8,6 +8,7 @@ import { genStrength, FORCE_TYPES, FOCI, READINESS } from "./strength.js";
 import { genSuperset, SS_FOCI, SS_GOALS } from "./superset.js";
 import { genCycling, TERRAINS, hasBike } from "./cycling.js";
 import { genWod, WOD_FORMATS } from "./wod.js";
+import { genMobility, postureMembers, MOBILITY_MIN } from "./posture.js";
 import { suggest, weekStats, streakWeeks, benchmarkBests } from "./coach.js";
 import { viewPlan, recTitle } from "./plan.js";
 import { viewPlayer, viewFinish } from "./player.js";
@@ -110,7 +111,7 @@ A.generate = (module, params) => {
     if (!tpl.items.length) { toast(t("Ajoute au moins un exercice.")); A.go("customEdit", { id: tpl.id }); return; }
     plan = genCustom(tpl, members, place, seed);
   } else {
-    plan = module === "force" ? genStrength(args) : module === "superset" ? genSuperset(args) : module === "velo" ? genCycling(args) : genWod(args);
+    plan = module === "force" ? genStrength(args) : module === "superset" ? genSuperset(args) : module === "velo" ? genCycling(args) : module === "mobilite" ? genMobility(args) : genWod(args);
     st.last[module] = { ...params };
   }
   st.active = { plan, stage: "plan", createdAt: new Date().toISOString() };
@@ -206,6 +207,15 @@ function viewHome() {
         h("button", { class: "hero-adj", onclick: () => A.go("setup", { module: sg.module, params: sg.params }) }, t("Ajuster")))));
   }
 
+  // Option posture : séance de mobilité courte pour les jours sans entraînement.
+  const postureWho = postureMembers(members);
+  if (postureWho.length && place) {
+    page.appendChild(h("button", { class: "relaunch card mob-card", style: { "--mod": "var(--accent)" }, onclick: () => A.generate("mobilite", { duration: MOBILITY_MIN }) },
+      icon("heart", 20),
+      h("span", { class: "grow" }, h("strong", null, t("Jour sans entraînement ? Mobilité posture · {n} min", { n: MOBILITY_MIN })), h("span", { class: "muted small" }, t("Ouvre le haut du dos, gaine et étire les hanches. Sans matériel."))),
+      icon("chevron", 18)));
+  }
+
   // Qui et où
   const who = h("div", { class: "who" });
   for (const p of st.profiles) {
@@ -230,6 +240,7 @@ function viewHome() {
   const favs = st.history.filter((r) => r.fav && r.plan);
   const grid = h("div", { class: "mod-grid" });
   for (const M of Object.values(MODULES)) {
+    if (M.hidden) continue;
     const noBike = M.k === "velo" && place && !hasBike(place);
     grid.appendChild(h("button", { class: "mod" + (noBike ? " off" : ""), style: { "--mod": M.color }, onclick: () => A.go("setup", { module: M.k }) },
       homeIcon(M.k), h("span", { class: "mod-n" }, t(M.n)), noBike ? h("span", { class: "mod-m" }, t("Pas de vélo ici")) : null));
@@ -333,6 +344,13 @@ function viewSetup(route) {
       stepper({ value: params.duration, min: durMin, max: durMax, step: 5, format: (v) => t("{n} min", { n: v }), label: t("Durée"), id: "dur", onChange: (v) => { params.duration = v; } }),
       chips({ small: true, options: [20, 30, 45, 60].filter((x) => x >= durMin).map((x) => ({ k: x, n: String(x) })), value: params.duration, label: t("Durées rapides"), onChange: (v) => { params.duration = v; draw(); } }))));
 
+    // Option posture (profil) : appliquée à la musculation et au Super Set, désactivable pour cette séance.
+    const pw = postureMembers(members);
+    if (pw.length && (module === "force" || module === "superset")) {
+      body.appendChild(h("div", { class: "toggles" }, h("div", { class: "toggle-row" },
+        h("label", { for: "t-posture" }, h("strong", null, t("Option posture")), h("span", { class: "muted small" }, t("Pour {names} : échauffement postural, bloc posture en fin de séance, plus de tirage que de poussée.", { names: pw.map((m) => m.name).join(", ") }))),
+        toggle({ id: "t-posture", value: params.posture !== false, label: t("Option posture"), onChange: (v) => { params.posture = v; } }))));
+    }
     if (module === "force") {
       body.appendChild(field(t("Type de séance"), chips({ options: tOpts(FORCE_TYPES), value: params.type, onChange: (v) => { params.type = v; draw(); } }), t(FORCE_TYPES.find((x) => x.k === params.type).d)));
       body.appendChild(field(t("Zone travaillée"), chips({ options: tOpts(FOCI), value: params.focus, onChange: (v) => { params.focus = v; } })));

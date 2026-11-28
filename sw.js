@@ -1,8 +1,8 @@
 // Vamoz — mode hors ligne : l'appli complète est mise en cache à l'installation.
-const CACHE = "vamoz-1.6.0";
+const CACHE = "vamoz-1.7.0";
 const FILES = [
   "./", "index.html", "app.css", "app.js", "i18n.js", "lang-en.js", "lang-es.js", "lang-de.js", "lang-it.js", "lang-pt.js", "ctx.js", "store.js", "ui.js", "data.js", "engine.js",
-  "strength.js", "cycling.js", "wod.js", "coach.js", "plan.js", "player.js", "manage.js", "custom.js", "customui.js", "superset.js", "replay.js", "muscles.js", "anim.js", "animdata.js", "guide.js", "guideui.js", "progress.js",
+  "strength.js", "cycling.js", "wod.js", "coach.js", "plan.js", "player.js", "manage.js", "custom.js", "customui.js", "superset.js", "replay.js", "muscles.js", "anim.js", "animdata.js", "guide.js", "guideui.js", "progress.js", "posture.js",
   "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png",
   "archivo-latin-wdth-normal.woff2",
 ];

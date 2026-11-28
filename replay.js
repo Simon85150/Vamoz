@@ -1,6 +1,7 @@
 // Vamoz — refaire une séance favorite : mêmes exercices et même structure, prescriptions recalculées
 // pour les personnes présentes aujourd'hui (charges à jour, mode prudence, zones à ménager, lieu choisi).
 import { rng, groupCtx, eqQty } from "./engine.js";
+import { addCues } from "./posture.js";
 import { replayItem, groupSec } from "./strength.js";
 import { finalize } from "./wod.js";
 
@@ -53,7 +54,8 @@ function replayWod(plan, members, place, R) {
 
 export function replan(plan, members, place, seed) {
   const R = rng(seed);
-  const p = plan.module === "velo" ? replayVelo(plan, members) : plan.module === "wod" ? replayWod(plan, members, place, R) : replayStrength(plan, members, place, R);
+  const p = plan.module === "mobilite" ? JSON.parse(JSON.stringify(plan)) : plan.module === "velo" ? replayVelo(plan, members) : plan.module === "wod" ? replayWod(plan, members, place, R) : replayStrength(plan, members, place, R);
+  if (p.posture && p.groups) addCues(p.groups); // consignes de posture recalculées sur les exercices rejoués
   p.seed = seed;
   p.members = members.map((m) => m.id);
   p.placeId = place.id;

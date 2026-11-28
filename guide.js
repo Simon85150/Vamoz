@@ -185,6 +185,17 @@ export const GUIDE = {
   "m:cross_body": G(["delp"], ["ubk"], ["Bras tendu à l’horizontale devant la poitrine.", "Avec l’autre main, ramène-le contre toi au niveau du coude.", "Épaule basse, sans tourner le buste."]),
   "m:child_pose": G(["lbk"], ["lat", "glu"], ["À genoux, gros orteils joints, fesses vers les talons.", "Bras le long du corps ou devant toi, front au sol.", "Respire lentement dans le bas du dos."]),
   "m:breathing": G([], [], ["Allongé sur le dos, genoux fléchis, une main sur le ventre.", "Inspire par le nez en 4 secondes : le ventre se soulève.", "Expire lentement en 6 secondes."]),
+  // Posture
+  "m:thor_ext": G(["ubk"], ["lat"], ["Rouleau ou serviette roulée sous le haut du dos, mains derrière la tête.", "Laisse le haut du dos s’ouvrir vers l’arrière en expirant, fesses au sol.", "Avance le rouleau d’un cran vers les épaules et recommence."]),
+  "m:wall_slide": G(["ubk", "trap"], ["delp"], ["Dos, tête et fesses contre le mur, bras en W, avant-bras contre le mur.", "Fais glisser les bras vers le haut sans décoller le bas du dos.", "Redescends en serrant les omoplates vers le bas."]),
+  "m:chin_tuck": G(["trap"], ["ubk"], ["Debout, dos et arrière de la tête contre le mur.", "Rentre le menton comme pour faire un double menton, sans baisser la tête.", "Tiens 3 secondes, relâche, recommence."]),
+  "m:pelvic_tilt": G(["abs"], ["glu"], ["Allongé sur le dos, genoux fléchis, pieds à plat.", "Expire en plaquant le bas du dos au sol : le bassin bascule vers toi.", "Relâche doucement en inspirant, sans creuser."]),
+  "m:glute_act": G(["glu"], ["ham"], ["Allongé sur le dos, pieds à plat près des fesses.", "Monte le bassin en serrant les fessiers, sans cambrer.", "Tiens 2 secondes en haut, redescends lentement."]),
+  "m:ytw_warm": G(["ubk", "delp"], ["trap"], ["À plat ventre, front au sol, pouces vers le ciel.", "Lève les bras en Y, puis en T, puis en W, 2 secondes chacun.", "Omoplates serrées et basses, nuque longue."]),
+  "m:band_apart_warm": G(["delp", "ubk"], ["trap"], ["Élastique léger tenu bras tendus devant toi.", "Écarte les mains jusqu’à la poitrine en serrant les omoplates.", "Reviens lentement, épaules basses."]),
+  "m:open_book": G(["ubk"], ["pec", "obl"], ["Allongé sur le côté, genoux fléchis à 90°, bras tendus devant toi.", "Ouvre le bras du dessus vers l’arrière en suivant la main du regard.", "Genoux collés au sol, reviens en expirant."]),
+  "m:breath_9090": G(["abs"], ["hipf"], ["Sur le dos, pieds contre le mur, hanches et genoux à 90°.", "Expire longuement en plaquant le bas du dos au sol.", "Inspire par le nez sans relâcher le ventre ni décoller le dos."]),
+  "m:deadbug_slow": G(["abs"], ["obl", "hipf"], ["Sur le dos, bras vers le plafond, genoux à 90°.", "Tends lentement un bras et la jambe opposée, bas du dos plaqué.", "Reviens et alterne en expirant à chaque extension."]),
 };
 
 // Noms affichés (WOD par niveau, échauffements) → fiche.

@@ -4,7 +4,7 @@ import * as S from "./store.js";
 import { h, icon, avatar, toast, sheet, put, dateFr } from "./ui.js";
 import { exById, swapItem, perText, forceTitle } from "./strength.js";
 import { ZONES, PACES, zoneMinutes, resShort, blockTargets, cueText, terrainName } from "./cycling.js";
-import { wmById, rerollWod, rerollRenfo, wodRepsText, wodName, renfoName, warmItemName } from "./wod.js";
+import { wmById, rerollWod, rerollRenfo, wodRepsText, wodName, renfoName, warmItemName, wodBriefing, wodPacing } from "./wod.js";
 import { fmtDur, fmtMin, platesText } from "./engine.js";
 import { t, tx, plural, w as wFmt } from "./i18n.js";
 import { ssFocusName, ssGoalName, rpeOf } from "./superset.js";
@@ -20,6 +20,7 @@ export function planTitle(plan) {
   if (plan.module === "superset") return ssTitle(plan.params);
   if (plan.module === "velo") return terrainName(plan.params.terrain);
   if (plan.module === "wod" && plan.wod) return wodName(plan.wod);
+  if (plan.module === "mobilite") return t("Mobilité posture");
   return plan.title || "";
 }
 export const ssTitle = (params) => t(ssGoalName(params.goal)) + " · " + t(ssFocusName(params.focus));
@@ -35,6 +36,7 @@ export function recTitle(r) {
   else if (r.module === "superset" && r.params) sub = ssTitle(r.params);
   else if (r.module === "velo" && r.params && r.params.terrain) sub = terrainName(r.params.terrain);
   else if (r.module === "wod" && r.wspec) sub = wodName(r.wspec);
+  else if (r.module === "mobilite") sub = t("Mobilité posture");
   else sub = String(r.title || "").replace(/^(Vélo|WOD) · /, "");
   return modName(r.module) + " · " + sub;
 }
@@ -116,6 +118,7 @@ export function viewPlan() {
   if (cb) page.appendChild(cb);
 
   if (isStrength(plan.module)) page.appendChild(forceBody(plan, members, place));
+  else if (plan.module === "mobilite") page.appendChild(mobilityBody(plan));
   else if (plan.module === "velo") page.appendChild(veloBody(plan, members, place));
   else page.appendChild(wodBody(plan, members, place));
 
@@ -180,6 +183,7 @@ function exInfo(ex, members) {
 export function restTxt(sec) { return sec >= 60 ? (sec % 60 ? fmtDur(sec) : t("{n} min", { n: sec / 60 })) : t("{n} s", { n: sec }); }
 
 export function groupHead(gr, letter, module) {
+  if (gr.posture) return gr.kind === "superset" ? t("Bloc posture · {n} tours · repos {r} après la paire", { n: gr.sets, r: restTxt(gr.rest) }) : t("Bloc posture · {n} séries · repos {r}", { n: gr.items[0].sets, r: restTxt(gr.items[0].rest) });
   if (gr.kind === "superset" && module === "superset") return t("Superset {l} · {n} tours · RPE {rpe} · repos {r} après la paire", { l: letter, n: gr.sets, rpe: rpeOf(gr.items[0]), r: restTxt(gr.rest) });
   if (gr.kind === "superset") return t("Hyperset {l} · {n} tours · repos {r} après la paire", { l: letter, n: gr.sets, r: restTxt(gr.rest) });
   if (gr.kind === "circuit") return t("Circuit {l}", { l: letter }) + " · " + plural(gr.rounds, "{n} tour", "{n} tours") + " · " + t("15 s entre exercices · {r} entre tours", { r: restTxt(gr.restRound) });
@@ -198,9 +202,36 @@ function supersetNote(plan) {
     plan.short ? h("p", { class: "note small" }, t("Peu d’exercices possibles avec le matériel de ce lieu : la séance est plus courte que prévu.")) : null);
 }
 
+// Option posture : ce que l'option change dans la séance.
+function postureNote(plan, members) {
+  const pi = plan.posture;
+  const names = members.filter((m) => pi.who.includes(m.id)).map((m) => m.name).join(", ");
+  return h("section", { class: "card coach-note posture-note" },
+    h("h2", { class: "small-h" }, t("Option posture") + (names ? " · " + names : "")),
+    h("ul", { class: "small" },
+      h("li", null, t("Échauffement postural : ouverture du haut du dos, activation du gainage et des fessiers.")),
+      plan.groups.some((g) => g.posture) ? h("li", null, t("Bloc posture en fin de séance : haut du dos, puis gainage ou fessiers.")) : null,
+      pi.push ? h("li", null, t("Tirage : {a} séries · poussée : {b} séries (repère : 3 pour 2).", { a: pi.pull, b: pi.push })) : null,
+      h("li", null, t("Retour au calme : étirement des pectoraux et des fléchisseurs de hanche."))));
+}
+
+// Séance « Mobilité posture ».
+function mobilityBody(plan) {
+  const box = h("div", { class: "plan-body" });
+  box.appendChild(h("section", { class: "card coach-note" },
+    h("h2", { class: "small-h" }, t("Mode d’emploi")),
+    h("ul", { class: "small" },
+      h("li", null, t("Pour les jours sans entraînement : 10 min suffisent, la régularité compte plus que l’intensité.")),
+      h("li", null, t("Mouvements lents, respiration calme, jamais de douleur. Touche un exercice pour voir les consignes.")),
+      h("li", null, t("Sans matériel : une serviette roulée remplace le rouleau.")))));
+  box.appendChild(listCard(t("Mobilité posture"), plan.items));
+  return box;
+}
+
 function forceBody(plan, members, place) {
   const box = h("div", { class: "plan-body" });
   if (plan.module === "superset") box.appendChild(supersetNote(plan));
+  if (plan.posture) box.appendChild(postureNote(plan, members));
   if (plan.warm.length) box.appendChild(listCard(t("Échauffement"), plan.warm));
   plan.groups.forEach((gr, gi) => {
     const letter = String.fromCharCode(65 + gi);
@@ -222,6 +253,7 @@ function forceBody(plan, members, place) {
             },
           }, icon("swap", 20))),
         memberLines(it, members),
+        it.pc ? h("p", { class: "posture-cue small" }, t(it.pc)) : null,
         info));
     });
     box.appendChild(card);
@@ -323,6 +355,21 @@ export function wodHeadline(w) {
   return "";
 }
 
+// Briefing du coach : le déroulé du WOD, puis le rythme et les coupures, expliqués avant de lancer le chrono.
+export function briefingBox(w, members, opts = {}) {
+  const rules = wodBriefing(w);
+  const pace = wodPacing(w, members);
+  if (!rules.length && !pace.length) return null;
+  const ul = (lines) => h("ul", { class: "briefing-list" }, lines.map((x) => h("li", null, x)));
+  const inner = [
+    rules.length ? ul(rules) : null,
+    pace.length ? h("div", { class: "briefing-sub" }, t("Rythme et coupures")) : null,
+    pace.length ? ul(pace) : null,
+  ];
+  if (opts.fold) return h("details", { class: "briefing small", open: !!opts.open }, h("summary", null, t("Briefing du coach")), inner);
+  return h("div", { class: "briefing small" }, h("div", { class: "briefing-h" }, t("Briefing du coach")), inner);
+}
+
 function wodBody(plan, members, place) {
   const box = h("div", { class: "plan-body board-body" });
   box.appendChild(listCard(t("Échauffement"), plan.warm));
@@ -342,6 +389,7 @@ function wodBody(plan, members, place) {
     h("h3", { class: "board-title big" }, wodName(w)),
     h("p", { class: "board-sub" }, wodHeadline(w)),
     w.teamNote ? h("p", { class: "note small" }, t(w.teamNote)) : null,
+    briefingBox(w, members),
     wodMoves(w, members)));
   if (plan.finisher) {
     const f = plan.finisher;

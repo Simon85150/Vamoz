@@ -2,6 +2,7 @@
 // repos après la paire). Plus de travail en moins de temps, les muscles d'une paire récupérant pendant que l'autre travaille.
 import { rng, clamp, eqOn, groupCtx, levelOf } from "./engine.js";
 import { pickUnit, buildItem, addRamp, groupSec, warmup, cooldown, exById, ACC } from "./strength.js";
+import { postureActive, correctiveGroup, balance, addCues, postureWarm, postureCool, pullPush, postureMembers } from "./posture.js";
 
 export const SS_FOCI = [
   { k: "full", n: "Corps entier" },
@@ -58,10 +59,15 @@ export function genSuperset({ members, place, params, seed }) {
   const loadedAvail = ["bb", "db", "kb", "cable", "machines"].some((k) => eqOn(place, k));
   const type = goal === "force" ? "force" : "hyperset";
   const ctx = { R, type, readiness, members, place, g, loadedAvail, short: D <= 20, ss: true };
+  const post = postureActive(members, params);
   const wuMin = warmOn ? (D <= 20 ? 4 : D <= 30 ? 5 : 7) : 0;
   const cdMin = coolOn ? (D <= 30 ? 2 : 3) : 0;
-  const budget = D * 60 - wuMin * 60 - cdMin * 60;
+  let budget = D * 60 - wuMin * 60 - cdMin * 60;
   const used = new Set();
+  // Option posture : bloc correctif réservé d'abord (paire haut du dos + gainage ou fessiers).
+  const corr = post && D > 20 ? correctiveGroup(ctx, used, { sets: D >= 45 ? 3 : 2, lowerDone: focus === "bas" }) : null;
+  const corrSec = corr ? groupSec(corr) : 0;
+  budget -= corrSec;
   const groups = [];
   let spent = 0;
   const maxSets = goal === "force" ? 5 : 4;
@@ -109,17 +115,24 @@ export function genSuperset({ members, place, params, seed }) {
   }
   // Encore du temps : une paire d'accessoires (bras, gainage, mollets).
   if (budget - spent > 240) addPairs(ACC_PAIRS[focus], true, 200);
+  if (corr) {
+    budget += corrSec; groups.push(corr); spent += corrSec;
+    spent += balance(groups, maxSets, Math.max(0, budget - spent + 30));
+  }
+  if (post) addCues(groups);
 
   const patterns = [...new Set(groups.flatMap((gr) => gr.items.map((it) => exById[it.ex].p)))];
-  const warm = warmOn ? warmup(place, patterns, wuMin, R) : [];
+  const warm = warmOn ? (post ? postureWarm(place, patterns, wuMin, R) : warmup(place, patterns, wuMin, R)) : [];
   const leftover = D * 60 - wuMin * 60 - spent;
-  const cool = coolOn ? cooldown(patterns, Math.max(cdMin * 60, Math.min(cdMin * 60 + 180, leftover)) / 60, R) : [];
+  const coolMin = Math.max(cdMin * 60, Math.min(cdMin * 60 + 180, leftover)) / 60;
+  const cool = coolOn ? (post ? postureCool(patterns, coolMin, R) : cooldown(patterns, coolMin, R)) : [];
   const est = warm.reduce((s, x) => s + x.sec, 0) + spent + cool.reduce((s, x) => s + x.sec, 0);
   return {
     // short : le matériel du lieu ne permet pas de remplir la durée demandée.
     short: est < D * 60 * 0.85,
     module: "superset", seed, params: { ...params, duration: D, focus, goal, type, warm: warmOn, cool: coolOn },
     title: "Super Set", members: members.map((p) => p.id), placeId: place.id, est, warm, groups, cool,
+    posture: post ? { who: postureMembers(members).map((p) => p.id), ...pullPush(groups) } : undefined,
   };
 }
 

@@ -6,6 +6,7 @@ import {
   levelOf, groupCtx, autoOf, fmtKg,
 } from "./engine.js";
 import { dpPrescribe } from "./progress.js";
+import { postureActive, correctiveGroup, pullFirst, balance, addCues, postureWarm, postureCool, pullPush, postureMembers } from "./posture.js";
 
 export const FORCE_TYPES = [
   { k: "force", n: "Force", d: "Lourd, peu de répétitions, repos longs" },
@@ -129,7 +130,7 @@ function substituteFor(e, p, place, used, spec) {
   return { kind: "ex", ex: safe || exById.dead_bug };
 }
 
-function candidates(patterns, members, place, g, used) {
+export function candidates(patterns, members, place, g, used) {
   const out = [];
   const famSeen = new Set();
   for (const e of EXERCISES) {
@@ -410,10 +411,15 @@ export function genStrength({ members, place, params, seed }) {
   const g = groupCtx(members);
   const loadedAvail = ["bb", "db", "kb", "cable", "machines"].some((k) => eqOn(place, k));
   const ctx = { R, type, focus, readiness, members, place, g, loadedAvail, short: D <= 15 };
+  const post = postureActive(members, params);
   const wuMin = D <= 15 ? 3 : D <= 30 ? 5 : D <= 60 ? 7 : 8;
   const cdMin = D <= 15 ? 1.5 : D <= 30 ? 3 : D <= 60 ? 4 : 5;
-  const budget = D * 60 - wuMin * 60 - cdMin * 60;
+  let budget = D * 60 - wuMin * 60 - cdMin * 60;
   const used = new Set();
+  // Option posture : le bloc correctif est réservé d'abord, le reste de la séance se construit dans le temps qui reste.
+  const corr = post && D > 20 ? correctiveGroup(ctx, used, { sets: D >= 45 ? 3 : 2, lowerDone: focus === "bas" }) : null;
+  const corrSec = corr ? groupSec(corr) : 0;
+  budget -= corrSec;
   const groups = [];
   let spent = 0;
   const maxSets = type === "force" ? 6 : 5;
@@ -512,12 +518,13 @@ export function genStrength({ members, place, params, seed }) {
     else singles(all);
   }
 
-  // Temps restant : on ajoute des séries (ou des tours) là où c'est utile.
+  if (corr) { budget += corrSec; groups.push(corr); spent += corrSec; }
+  // Temps restant : on ajoute des séries (ou des tours) là où c'est utile (tirage d'abord avec l'option posture).
   if (type !== "circuit") {
     let changed = true;
     while (budget - spent > 100 && changed) {
       changed = false;
-      for (const gr of groups) {
+      for (const gr of post ? pullFirst(groups) : groups) {
         const cur = gr.kind === "superset" ? gr.sets : gr.items[0].sets;
         if (cur >= maxSets) continue;
         const before = groupSec(gr);
@@ -534,19 +541,26 @@ export function genStrength({ members, place, params, seed }) {
     // Encore du temps : un exercice de plus du corps entier.
     if (budget - spent > 300) singles(SLOTS.full, 240);
   }
+  if (corr) {
+    // Le bloc posture reste en fin de partie principale ; on vise environ 3 séries de tirage pour 2 de poussée.
+    groups.splice(groups.indexOf(corr), 1);
+    groups.push(corr);
+    spent += balance(groups, maxSets, Math.max(0, budget - spent + 30));
+  }
+  if (post) addCues(groups);
 
   const patterns = [...new Set(groups.flatMap((gr) => gr.items.map((it) => exById[it.ex].p)))];
   // Le temps non utilisé par le bloc principal revient au retour au calme.
   const cdSec = Math.max(cdMin * 60, Math.min(cdMin * 60 + 240, D * 60 - wuMin * 60 - spent));
-  const warm = warmup(place, patterns, wuMin, R);
-  const cool = cooldown(patterns, cdSec / 60, R);
+  const warm = post ? postureWarm(place, patterns, wuMin, R) : warmup(place, patterns, wuMin, R);
+  const cool = post ? postureCool(patterns, cdSec / 60, R) : cooldown(patterns, cdSec / 60, R);
   const est = warm.reduce((s, x) => s + x.sec, 0) + spent + cool.reduce((s, x) => s + x.sec, 0);
   const focusName = FOCI.find((f) => f.k === focus).n;
   const typeName = FORCE_TYPES.find((t) => t.k === type).n;
   return {
     module: "force", seed, params: { ...params, duration: D }, title: typeName + " · " + focusName,
     members: members.map((p) => p.id), placeId: place.id, est,
-    warm, groups, cool,
+    warm, groups, cool, posture: post ? { who: postureMembers(members).map((p) => p.id), ...pullPush(groups) } : undefined,
   };
 }
 

@@ -15,7 +15,8 @@ export function startOfWeek(d = new Date()) {
   const wd = (x.getDay() + 6) % 7; // lundi = 0
   return new Date(x.getTime() - wd * DAY);
 }
-const forPid = (history, pid) => history.filter((h) => h.members && h.members.includes(pid));
+// La séance « Mobilité posture » reste dans l'historique mais ne compte pas comme une séance d'entraînement.
+const forPid = (history, pid) => history.filter((h) => h.members && h.members.includes(pid) && h.module !== "mobilite");
 
 export function weekStats(history, pid, now = new Date()) {
   const from = startOfWeek(now);
@@ -155,6 +156,7 @@ export function applyResults(profiles, rec) {
     if (!p) continue;
     p.auto = p.auto || {};
     p.recent = p.recent || { force: [], wod: [] };
+    if (rec.module === "mobilite") continue;
     const fb = rec.fb ? rec.fb[pid] : 0;
     const mod = rec.module === "superset" ? "force" : rec.module; // charges de musculation partagées
     const cur = p.auto[mod] || 1;
@@ -222,6 +224,7 @@ export function sessionKcal(plan, p, minutes) {
   else if (plan.module === "superset") met = plan.params.goal === "densite" ? 8 : plan.params.goal === "force" ? 5.5 : 6.5;
   else if (plan.module === "velo") met = veloMet(plan);
   else if (plan.module === "wod") met = 8;
+  else if (plan.module === "mobilite") met = 2.5;
   return kcalOf(p, met, minutes);
 }
 

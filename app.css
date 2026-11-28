@@ -640,3 +640,15 @@ input[type="search"]:focus { outline: 3px solid var(--focus); outline-offset: 0;
 .plan-title, .hero-title, .hello-name, .board-title, .coach-title, .ob-h, .sheet-head h2, .subhead h1 { overflow-wrap: anywhere; hyphens: auto; min-width: 0; }
 .plan-title { font-size: clamp(1.45rem, 7.6vw, 1.9rem); }
 .hello-name { font-size: clamp(1.5rem, 8vw, 1.85rem); }
+
+/* Briefing du coach (déroulé du WOD) */
+.briefing { background: var(--surface2); border-radius: 16px; padding: 10px 14px; margin: 10px 0 12px; color: var(--ink2); }
+.briefing summary, .briefing-h { font-weight: 700; color: var(--ink); padding: 2px 0; }
+.briefing-sub { font-weight: 700; color: var(--accent); margin-top: 10px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.briefing-list { margin: 6px 0 2px; padding-left: 1.1em; display: grid; gap: 6px; line-height: 1.4; }
+
+/* Option posture */
+.posture-cue { margin: 6px 0 2px; padding: 8px 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; color: var(--ink); }
+.posture-note h2 { color: var(--accent); }
+.mob-card { border: 1px solid var(--accent-soft); }
+.mob-card > svg:first-child { color: var(--accent); }

@@ -1,7 +1,7 @@
 // Vamoz — module Tableau blanc : séances CrossFit de groupe, chaque mouvement adapté à chaque personne.
 import { WMOVES, BENCHMARKS } from "./data.js";
 import {
-  rng, clamp, eqOk, eqOn, eqQty, refE1rm, roundLoad, levelOf, sexIdx, autoOf, groupCtx, nice,
+  rng, clamp, eqOk, eqOn, eqQty, refE1rm, roundLoad, levelOf, sexIdx, autoOf, groupCtx, nice, fmtDur,
 } from "./engine.js";
 import { t, plural } from "./i18n.js";
 import { strengthItem, warmup, cooldown, exById } from "./strength.js";
@@ -444,6 +444,118 @@ export function wodName(w) {
     default: return w.name || "";
   }
 }
+// Briefing du coach : comment se déroule le WOD (ordre, fractionnement, enchaînement, fin).
+// Calculé à l'affichage dans la langue courante, jamais stocké.
+export function wodBriefing(w) {
+  if (!w || !w.items) return [];
+  const out = [];
+  const single = w.items.length === 1;
+  const ORDER = "Les mouvements se font dans l’ordre affiché : termine toutes les répétitions d’un mouvement avant de passer au suivant, sans alterner.";
+  const SPLIT = "Tu peux fractionner chaque mouvement comme tu veux et souffler quand tu veux : le chrono, lui, continue.";
+  if (w.fmt === "fortime" || w.fmt === "chipper") {
+    if (single) out.push(t("Un seul mouvement : toutes les répétitions, fractionnées comme tu veux."));
+    else {
+      if (w.fmt === "chipper") out.push(t("Chipper : une seule fois, de haut en bas. Un mouvement terminé est terminé, pas de retour en arrière."));
+      else if (w.scheme) out.push(t("Les nombres indiquent les répétitions de chaque tour : tu fais le premier pour chaque mouvement, dans l’ordre, puis le deuxième, et ainsi de suite."));
+      else if (w.rft) out.push(plural(w.rft, "{n} tour à faire.", "{n} tours : après le dernier mouvement, tu repars au premier."));
+      out.push(t(ORDER));
+      out.push(t(SPLIT));
+    }
+    out.push(t("Appuie sur « {b} » à la dernière répétition. Si la limite de {n} min tombe avant, tu t’arrêtes : le travail fait compte.", { b: t("J’ai fini"), n: w.cap }));
+  } else if (w.fmt === "amrap" || w.fmt === "intervals") {
+    if (w.fmt === "intervals") out.push(t("Chaque bloc est un AMRAP. Pendant la minute de repos, tu souffles ; au bloc suivant, tu repars du premier mouvement."));
+    out.push(t(single ? "Un tour = les répétitions du mouvement ; tu recommences jusqu’au bip." : "Un tour = tous les mouvements dans l’ordre, puis tu recommences au premier, jusqu’au bip."));
+    if (!single) out.push(t(ORDER));
+    out.push(t(SPLIT));
+    out.push(t("Appuie sur « {b} » à chaque tour bouclé. Au bip final, retiens aussi les répétitions du tour entamé.", { b: t("+1 tour") }));
+  } else if (w.fmt === "emom") {
+    out.push(t("Chaque minute a sa station : minute 1, le premier mouvement ; minute 2, le suivant ; puis la rotation recommence."));
+    out.push(t("Fais tes répétitions dès le bip : le reste de la minute, c’est ton repos. Si tu n’as presque plus de repos, baisse les répétitions plutôt que de prendre du retard."));
+  } else if (w.fmt === "tabata") {
+    out.push(t("Un mouvement à la fois : 8 efforts de 20 s à fond, 10 s de repos entre chaque, puis 1 min pour passer au mouvement suivant."));
+  }
+  return out;
+}
+
+// ---------- Rythme et coupures ----------
+// Taille de bloc confortable par mouvement, selon le niveau [débutant, intermédiaire, confirmé] (repères de coach).
+const CHUNK = {
+  thruster: [6, 7, 10], power_clean: [5, 5, 8], deadlift_w: [8, 10, 12], front_squat_w: [8, 8, 10], push_press_w: [6, 8, 10],
+  ohs: [5, 6, 8], sdhp: [10, 12, 15], hang_snatch: [5, 5, 8], clean_jerk: [3, 3, 5], kb_swing_w: [15, 20, 25], goblet_w: [10, 12, 15],
+  db_snatch: [10, 10, 15], db_thruster: [6, 8, 10], devil_press: [3, 5, 5], wall_ball: [10, 15, 20], slam: [10, 12, 15],
+  pullup_w: [5, 7, 10], t2b: [5, 7, 10], pushup_w: [8, 10, 15], hspu_w: [3, 5, 7], air_squat_w: [15, 20, 25], situp_w: [15, 20, 25],
+  lunge_w: [10, 15, 20], ring_dip: [4, 6, 8], v_up_w: [10, 12, 15], double_under: [20, 30, 50],
+};
+// Mouvements qui se gèrent au rythme plutôt qu'en blocs.
+const STEADY = new Set(["burpee", "box_jump"]);
+
+// Découpe de r répétitions en blocs d'au plus c : « 4 × 25 », « 6 × 7 + 3 × 6 », ou d'un bloc.
+export function splitReps(r, c) {
+  if (!(r > 0) || !(c > 0)) return null;
+  if (r <= c) return t("d’un bloc");
+  for (let size = c; size >= Math.max(2, Math.ceil(c * 0.8)); size--) if (r % size === 0) return (r / size) + " × " + size;
+  const n = Math.ceil(r / c), base = Math.floor(r / n), extra = r - base * n;
+  const part = (k, size) => (k === 1 ? String(size) : k + " × " + size);
+  return extra ? part(extra, base + 1) + " + " + part(n - extra, base) : part(n, base);
+}
+
+// Conseils d'allure et coupures concrètes, calculés pour la première personne du groupe.
+export function wodPacing(w, members) {
+  if (!w || !w.items || !members || !members.length) return [];
+  const lead = members[0];
+  const lv = levelOf(lead);
+  const out = [];
+  const timed = w.fmt === "fortime" || w.fmt === "chipper";
+  if (timed) {
+    out.push(t("Pars à environ 80 % : le premier tiers doit te sembler facile. Tu accéléreras sur la fin."));
+    if (w.rft && w.cap) out.push(t("Pour finir dans la limite : moins de {d} par tour.", { d: fmtDur((w.cap * 60) / w.rft) }));
+  } else if (w.fmt === "amrap") {
+    const est = w.items.reduce((s, it) => {
+      const m = wmById[it.m], per = it.per[lead.id] || {};
+      const r = per.reps || 0;
+      return s + (m.u === "m" ? r / 100 : r) * m.spr * SLOW[lv - 1] + 8;
+    }, 0);
+    if (est > 0 && w.dur) out.push(t("Repère : environ {n} tours, soit un tour toutes les {d}. Garde le même rythme du premier au dernier tour.", { n: Math.max(1, Math.round((w.dur * 60) / est)), d: fmtDur(est) }));
+  } else if (w.fmt === "intervals") {
+    out.push(t("Garde la même allure sur chaque bloc : si le dernier est bien moins bon que le premier, tu es parti trop vite."));
+  } else if (w.fmt === "emom") {
+    out.push(t("Vise à finir le travail en 40 s au plus pour garder au moins 20 s de repos."));
+    return out;
+  } else if (w.fmt === "tabata") {
+    out.push(t("Ne pars pas à fond sur le premier effort : vise le même nombre de répétitions sur les 8."));
+    return out;
+  }
+  if (w.team) { out.push(t("En équipe : relayez-vous par blocs courts, avant d’être à bout.")); return out; }
+  // Coupures par mouvement.
+  const lines = [];
+  let anySplit = false;
+  for (const it of w.items) {
+    const m = wmById[it.m], per = it.per[lead.id];
+    if (!per) continue;
+    const label = wodRepsText(it, per, w) + " " + t(per.n);
+    if (m.cat === "M" || it.unit === "cal" || it.unit === "m") { if (timed) lines.push(t("{m} : allure régulière, sans t’arrêter. Profites-en pour récupérer ton souffle.", { m: label })); continue; }
+    if (STEADY.has(m.id)) {
+      lines.push(m.id === "box_jump" ? t("{m} : rythme régulier ; redescends en marchant plutôt qu’en sautant.", { m: label }) : t("{m} : rythme régulier, sans t’arrêter.", { m: label }));
+      continue;
+    }
+    const c = (CHUNK[m.id] || [8, 10, 12])[lv - 1];
+    const vals = per.scheme ? per.scheme : per.reps != null ? [per.reps] : [];
+    if (!vals.length) continue;
+    const big = vals.some((v) => v > c);
+    if (big) anySplit = true;
+    if (!big && !timed) continue;
+    const sp = per.scheme ? vals.map((v) => v + " = " + splitReps(v, c)).join(" · ") : splitReps(vals[0], c);
+    lines.push(t("{m} : {s}", { m: label, s: sp }));
+  }
+  if (!anySplit && (w.fmt === "amrap" || w.fmt === "intervals")) lines.push(t("Au début, enchaîne chaque mouvement d’un bloc ; coupe seulement quand ça devient dur."));
+  out.push(...lines);
+  if (anySplit) out.push(t("Entre deux blocs : 3 à 5 respirations, pas plus. Coupe avant d’être à l’échec, pas après."));
+  if (members.length > 1 && w.items.some((it) => members.some((p) => it.per[p.id] && wodRepsText(it, it.per[p.id], w) !== wodRepsText(it, it.per[lead.id], w)))) {
+    out.push(t("Coupures calculées pour {name}. Les autres : même nombre de blocs, avec leurs répétitions.", { name: lead.name }));
+  }
+  return out;
+}
+
 // Résumé compact d'un WOD, gardé dans l'historique pour réafficher son nom dans n'importe quelle langue.
 export const wodSpec = (w) => ({ fmt: w.fmt, dur: w.dur, scheme: w.scheme, rft: w.rft, rounds: w.rounds, work: w.work, n: w.items.length, bench: w.bench });
 export function renfoName(r) {

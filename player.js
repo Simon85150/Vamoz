@@ -7,7 +7,7 @@ import { ZONES, PACES, resLabel, resShort, blockTargets, cueText } from "./cycli
 import { wodName, renfoName, wodSpec, warmItemName } from "./wod.js";
 import { fmtDur, fmtMin, roundLoad, platesText, uid } from "./engine.js";
 import { applyResults, sessionKcal, summaryLines, benchmarkBests } from "./coach.js";
-import { memberLines, veloChart, wodMoves, wodHeadline, ZCOL, planTitle, modName, planModName } from "./plan.js";
+import { memberLines, veloChart, wodMoves, wodHeadline, briefingBox, ZCOL, planTitle, modName, planModName } from "./plan.js";
 import { guideBlock, guideName, miniDemo, openGuide } from "./guideui.js";
 import { progShort, progLong } from "./progress.js";
 import { t, tx, plural, num, toDisp, fromDisp, unitLabel, getUnits, w as wFmt } from "./i18n.js";
@@ -77,6 +77,7 @@ function shell(act, plan, title, sub, body, opts = {}) {
 
 // ---------- Étapes (force et WOD) ----------
 function buildSteps(plan) {
+  if (plan.module === "mobilite") return [{ k: "list", title: t("Mobilité posture"), items: plan.items, last: true }];
   const steps = plan.warm && plan.warm.length ? [{ k: "list", title: t("Échauffement"), items: plan.warm }] : [];
   if (plan.module === "force" || plan.module === "superset") plan.groups.forEach((gr, gi) => steps.push({ k: "group", gr, key: "g" + gi, title: grTitle(gr, gi, plan.module), letter: String.fromCharCode(65 + gi) }));
   else {
@@ -92,6 +93,7 @@ function buildSteps(plan) {
 }
 function grTitle(gr, gi, module) {
   const L = String.fromCharCode(65 + gi);
+  if (gr.posture) return t("Bloc posture");
   if (gr.kind === "superset" && module === "superset") return t("Superset {l}", { l: L }) + " · RPE " + (10 - (gr.items[0].rir ?? 2));
   return gr.kind === "superset" ? t("Hyperset {l}", { l: L }) : gr.kind === "circuit" ? t("Circuit {l}", { l: L }) : t("Exercice {l}", { l: L });
 }
@@ -366,6 +368,7 @@ function groupStep(step, prog, members, place, next, nextStep) {
     h("span", { class: "ex-meta" }, label + (loaded && item.unit !== "sec" ? " · RPE " + (10 - (item.rir ?? 2)) : "")),
     h("button", { class: "btn ghost small", onclick: () => openGuide(t(ex.n), ex.id, ex.c) }, icon("info", 16), t("Voir le geste"))));
   box.appendChild(h("h2", { class: "ex-title" }, t(ex.n)));
+  if (item.pc) box.appendChild(h("p", { class: "posture-cue small" }, t(item.pc)));
   box.appendChild(h("div", { class: "set-dots", "aria-hidden": "true" }, Array.from({ length: nSets }, (_, i) => h("span", { class: i < g.set ? "done" : i === g.set ? "on" : "" }))));
 
   // Montée en charge
@@ -631,7 +634,8 @@ function wodStep(w, prog, members, next) {
     h("section", { class: "card board main" },
       h("h2", { class: "board-title big" }, wodName(w)),
       h("p", { class: "board-sub" }, wodHeadline(w)),
-      w.teamNote ? h("p", { class: "note small" }, t(w.teamNote)) : null),
+      w.teamNote ? h("p", { class: "note small" }, t(w.teamNote)) : null,
+      briefingBox(w, members, { fold: true, open: !c.accum })),
     card,
     h("div", { class: "row gap center" },
       done ? null : h("button", { class: "btn primary big", onclick: () => { c.running ? clk.pause(c) : clk.start(c); persist(); A.render(); } }, icon(c.running ? "pause" : "play", 20), c.running ? t("Pause") : c.accum ? t("Reprendre") : t("Lancer le chrono")),

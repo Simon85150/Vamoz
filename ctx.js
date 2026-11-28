@@ -12,4 +12,6 @@ export const MODULES = {
   superset: { k: "superset", n: "Super Set", sub: "Paires antagonistes : plus de travail en moins de temps", icon: "pair", color: "var(--superset)" },
   velo: { k: "velo", n: "Vélo", sub: "Vélo d’intérieur guidé", icon: "bike", color: "var(--velo)" },
   wod: { k: "wod", n: "WOD", sub: "WOD seul ou en groupe", icon: "board", color: "var(--wod)" },
+  // Séance « Mobilité posture » : proposée sur l'accueil quand l'option posture est activée, pas dans la grille des modules.
+  mobilite: { k: "mobilite", n: "Mobilité", sub: "Mobilité posture, jours sans entraînement", icon: "heart", color: "var(--accent)", hidden: true },
 };

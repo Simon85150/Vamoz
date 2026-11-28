@@ -143,6 +143,7 @@ export function viewFoyer() {
         p.weight ? wFmt(p.weight) : null,
         (p.limits || []).length ? plural(p.limits.length, "{n} zone à ménager", "{n} zones à ménager") : null,
         p.caution ? t("mode prudence") : null,
+        p.posture ? t("option posture") : null,
       ].filter(Boolean).join(" · "))),
       icon("chevron", 18)))),
     h("button", { class: "btn ghost wide", onclick: () => A.go("profile", { id: null, back: "foyer" }) }, icon("plus", 18), t("Ajouter une personne"))));
@@ -186,6 +187,13 @@ export function viewProfile(id) {
   } else {
     page.appendChild(cautionPanel(p, existing));
   }
+
+  page.appendChild(h("h2", { class: "sec-h" }, t("Posture")));
+  page.appendChild(h("section", { class: "card form" },
+    h("div", { class: "toggle-row" },
+      h("label", { for: "pf-posture" }, h("strong", null, t("Option posture")), h("span", { class: "muted small" }, t("Pour un haut du dos voûté ou un bas du dos creusé. Musculation et Super Set : échauffement postural, bloc posture (haut du dos, gainage ou fessiers), environ 3 séries de tirage pour 2 de poussée, pectoraux et épaules gardés avec étirements. Les WOD ne changent pas. Sur l’accueil : séance Mobilité posture de 10 min pour les jours off."))),
+      toggle({ id: "pf-posture", value: !!p.posture, label: t("Option posture"), onChange: (v) => { p.posture = v; } })),
+    h("p", { class: "muted small" }, t("Ne remplace pas l’avis d’un kiné ou d’un médecin. Arrête et consulte en cas de douleur qui descend dans les jambes, de fourmillements ou de douleur la nuit."))));
 
   page.appendChild(h("h2", { class: "sec-h" }, t("Repères")));
   page.appendChild(A.perfFields(p));

@@ -473,4 +473,15 @@ export const MOBILITY = [
   { id: "cross_body", n: "Étirement de l’arrière d’épaule bras croisé", t: "s", sec: 40, uni: true, z: ["pull_h", "shoulders", "arms_bi"] },
   { id: "child_pose", n: "Posture de l’enfant", t: "s", sec: 60, z: ["core", "core_rot", "hinge", "*"] },
   { id: "breathing", n: "Respiration lente allongé (inspire 4 s, expire 6 s)", t: "s", sec: 60, z: ["*"] },
+  // Posture (option du profil) : utilisés seulement par l'échauffement postural et la séance « Mobilité posture ».
+  { id: "thor_ext", n: "Extensions thoraciques sur rouleau ou serviette roulée", t: "p", sec: 60, z: [] },
+  { id: "wall_slide", n: "Glissements de bras au mur", t: "p", sec: 45, z: [] },
+  { id: "chin_tuck", n: "Menton rentré, dos contre le mur", t: "p", sec: 30, z: [] },
+  { id: "pelvic_tilt", n: "Bascule du bassin allongé, bas du dos plaqué", t: "p", sec: 40, z: [] },
+  { id: "glute_act", n: "Pont fessier d’activation, 2 s en haut", t: "p", sec: 45, z: [] },
+  { id: "ytw_warm", n: "Y-T-W au sol, sans charge", t: "p", sec: 45, z: [] },
+  { id: "band_apart_warm", n: "Écartés à l’élastique, légers", t: "p", sec: 40, z: [] },
+  { id: "open_book", n: "Livre ouvert, allongé sur le côté", t: "p", sec: 40, uni: true, z: [] },
+  { id: "breath_9090", n: "Respiration 90/90, pieds contre le mur", t: "p", sec: 60, z: [] },
+  { id: "deadbug_slow", n: "Dead bug lent, bas du dos plaqué", t: "p", sec: 45, z: [] },
 ];
