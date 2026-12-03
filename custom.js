@@ -12,7 +12,7 @@ export const WORK_ZONES = [
   { k: "legs", n: "Jambes", p: ["squat", "lunge", "calves"] },
   { k: "post", n: "Fessiers et ischios", p: ["hinge", "glutes"] },
   { k: "chest", n: "Pectoraux", p: ["push_h"] },
-  { k: "back", n: "Dos", p: ["pull_h", "pull_v"] },
+  { k: "back", n: "Dos", p: ["pull_h", "pull_v", "traps"] },
   { k: "shoulders", n: "Épaules", p: ["push_v", "shoulders"] },
   { k: "arms", n: "Bras", p: ["arms_bi", "arms_tri"] },
   { k: "core", n: "Abdos et gainage", p: ["core", "core_rot", "carry"] },

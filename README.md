@@ -3,7 +3,7 @@
 Séances de sport sur mesure : musculation, Super Set, vélo d’intérieur et WOD, adaptés à chaque personne et au matériel du lieu.
 Appli web installable (PWA), qui fonctionne hors ligne. Les données restent sur le téléphone : aucun compte, aucun serveur.
 
-Version 1.7.0
+Version 1.8.0
 
 ## Mettre l’appli en ligne avec GitHub Pages
 
@@ -31,6 +31,7 @@ Les sauvegardes faites avec l’ancienne version « Vif » sont acceptées.
 ## Fichiers
 
 - `index.html`, `app.css`, `*.js` : l’application ; `lang-*.js` : traductions (voir `LANGUES.md`).
+- `zones.js` : zones travaillées (plusieurs au choix) et types de mouvements, pour des séances sans doublon.
 - `posture.js` : option Posture (musculation et Super Set) et séance Mobilité posture.
 - `sw.js` : mode hors ligne (changer le numéro de `CACHE` à chaque nouvelle version).
 - `archivo-latin-wdth-normal.woff2` : police Archivo (Omnibus-Type, licence SIL Open Font License 1.1).

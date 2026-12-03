@@ -12,8 +12,10 @@ function replayStrength(plan, members, place, R) {
   const p = clone(plan);
   const type = (plan.params && plan.params.type) || "hypertrophie";
   const readiness = (plan.params && plan.params.readiness) || "normal";
+  const D = (plan.params && plan.params.duration) || 45;
+  const short = plan.custom ? plan.custom.mode !== "manual" && D <= 15 : plan.module === "superset" ? D <= 20 : D <= 15;
   for (const gr of p.groups) {
-    gr.items = gr.items.map((it) => replayItem(it, members, place, R, type, readiness));
+    gr.items = gr.items.map((it) => replayItem(it, members, place, R, type, readiness, short));
     if (gr.kind === "superset") gr.items.forEach((x) => (x.sets = gr.sets));
   }
   p.est = secOf(p.warm) + p.groups.reduce((s, gr) => s + groupSec(gr), 0) + secOf(p.cool);

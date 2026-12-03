@@ -6,6 +6,7 @@ import { GOALS, LEVELS, JOINTS, PLACE_PRESETS, BENCHMARKS } from "./data.js";
 import { newSeed, ageOf, hrMaxOf, e1rm, fmtMin } from "./engine.js";
 import { genStrength, FORCE_TYPES, FOCI, READINESS } from "./strength.js";
 import { genSuperset, SS_FOCI, SS_GOALS } from "./superset.js";
+import { ZONES, PRESETS, zonesOf, focusLabel } from "./zones.js";
 import { genCycling, TERRAINS, hasBike } from "./cycling.js";
 import { genWod, WOD_FORMATS } from "./wod.js";
 import { genMobility, postureMembers, MOBILITY_MIN } from "./posture.js";
@@ -312,6 +313,23 @@ export function wordmark(cls = "") {
 }
 
 // ---------- Préparer une séance ----------
+// Zones travaillées : un raccourci (Haut du corps = pectoraux, dos et trapèzes, épaules, bras), ou plusieurs zones au choix.
+const samePreset = (zones) => PRESETS.find((p) => !p.only && p.zones.length === zones.length && p.zones.every((z) => zones.includes(z)));
+function zonePicker(params, draw) {
+  const custom = Array.isArray(params.zones) && params.zones.length;
+  const preset = custom ? null : PRESETS.find((p) => p.k === params.focus) || PRESETS[0];
+  const box = h("div", { class: "zone-pick" },
+    chips({ options: tOpts(PRESETS), value: preset ? preset.k : "", label: t("Zones travaillées"), onChange: (v) => { params.focus = v; delete params.zones; draw(); } }),
+    h("p", { class: "muted small zone-or" }, t("Ou choisis une ou plusieurs zones :")),
+    chips({ multi: true, small: true, label: t("Zones"), options: ZONES.map((z) => ({ k: z.k, n: t(z.n) })), value: zonesOf(params).zones, onChange: (v) => {
+      const p = v.length ? samePreset(v) : PRESETS[0];
+      if (p) { params.focus = p.k; delete params.zones; } else { params.focus = "custom"; params.zones = v; }
+      draw();
+    } }));
+  const hint = preset && preset.d ? t(preset.d) : custom ? t("Séance construite sur : {z}. Chaque type de mouvement n’apparaît qu’une fois.", { z: focusLabel(params) }) : null;
+  return field(t("Zones travaillées"), box, hint);
+}
+
 function defaultsFor(module, lead) {
   const dur = (lead && lead.duration) || 45;
   if (module === "force") return { duration: dur, type: lead && lead.goal === "force" ? "force" : "hypertrophie", focus: "full", readiness: "normal" };
@@ -353,12 +371,11 @@ function viewSetup(route) {
     }
     if (module === "force") {
       body.appendChild(field(t("Type de séance"), chips({ options: tOpts(FORCE_TYPES), value: params.type, onChange: (v) => { params.type = v; draw(); } }), t(FORCE_TYPES.find((x) => x.k === params.type).d)));
-      body.appendChild(field(t("Zone travaillée"), chips({ options: tOpts(FOCI), value: params.focus, onChange: (v) => { params.focus = v; } })));
+      body.appendChild(zonePicker(params, draw));
     } else if (module === "superset") {
       body.appendChild(h("p", { class: "note-info small" }, t("Chaque bloc enchaîne deux exercices antagonistes sans pause (A1 puis A2) ; le repos se prend après la paire. Pendant que l’un travaille, l’autre récupère.")));
       body.appendChild(field(t("Objectif"), chips({ options: tOpts(SS_GOALS), value: params.goal, onChange: (v) => { params.goal = v; draw(); } }), t(SS_GOALS.find((x) => x.k === params.goal).d)));
-      const fo = SS_FOCI.find((x) => x.k === params.focus) || SS_FOCI[0];
-      body.appendChild(field(t("Zone travaillée"), chips({ options: tOpts(SS_FOCI), value: params.focus, onChange: (v) => { params.focus = v; draw(); } }), fo.d ? t(fo.d) : null));
+      body.appendChild(zonePicker(params, draw));
       body.appendChild(h("div", { class: "toggles" },
         h("div", { class: "toggle-row" }, h("label", { for: "t-warm" }, h("strong", null, t("Échauffement")), h("span", { class: "muted small" }, t("Compris dans la durée"))), toggle({ id: "t-warm", value: params.warm !== false, label: t("Échauffement"), onChange: (v) => { params.warm = v; } })),
         h("div", { class: "toggle-row" }, h("label", { for: "t-cool" }, h("strong", null, t("Retour au calme")), h("span", { class: "muted small" }, t("Compris dans la durée"))), toggle({ id: "t-cool", value: params.cool !== false, label: t("Retour au calme"), onChange: (v) => { params.cool = v; } }))));

@@ -354,6 +354,13 @@ export const EXERCISES = [
     c: "Élastique tenu bras tendus devant toi. Écarte les mains jusqu’à toucher la poitrine avec l’élastique, reviens lentement." },
   { id: "ytw", n: "Y-T-W au sol", p: "shoulders", lt: "bw", eq: [[]], lvl: 1, j: [], m: "Haut du dos, coiffe des rotateurs",
     c: "À plat ventre, pouces vers le ciel. Lève les bras en Y, puis en T, puis en W, 2 secondes chacun. Une répétition = Y + T + W." },
+  // Trapèzes
+  { id: "db_shrug", n: "Shrugs aux haltères", p: "traps", lt: "db", eq: [["db"]], lvl: 1, j: [], ref: ["deadlift", 0.25], m: "Trapèzes",
+    c: "Debout, haltères le long du corps. Monte les épaules droit vers les oreilles, tiens 1 seconde, redescends lentement. Sans rouler les épaules." },
+  { id: "bb_shrug", n: "Shrugs à la barre", p: "traps", lt: "bb", eq: [["bb"]], lvl: 1, j: [], ref: ["deadlift", 0.6], m: "Trapèzes",
+    c: "Barre tenue bras tendus devant les cuisses, prise largeur d’épaules. Monte les épaules vers les oreilles, tiens 1 seconde, redescends lentement." },
+  { id: "band_shrug", n: "Shrugs à l’élastique", p: "traps", lt: "band", eq: [["band"]], lvl: 1, j: [], m: "Trapèzes",
+    c: "Debout sur l’élastique, une poignée dans chaque main. Monte les épaules vers les oreilles, tiens 2 secondes, redescends lentement." },
 
   // Mollets
   { id: "calf_raise", n: "Extensions des mollets", p: "calves", lt: "bw", eq: [[]], lvl: 1, j: ["cheville"], fam: "calf", mult: 1, m: "Mollets",
@@ -448,7 +455,7 @@ export const BENCHMARKS = [
 
 // Mobilité : échauffement dynamique (w) et retour au calme (s). zones : patterns concernés.
 export const MOBILITY = [
-  { id: "arm_circles", n: "Cercles de bras", t: "w", sec: 30, z: ["push_h", "push_v", "pull_h", "pull_v", "shoulders"] },
+  { id: "arm_circles", n: "Cercles de bras", t: "w", sec: 30, z: ["push_h", "push_v", "pull_h", "pull_v", "shoulders", "traps"] },
   { id: "scap_pushup", n: "Pompes scapulaires", t: "w", sec: 40, z: ["push_h", "push_v", "pull_h", "pull_v"] },
   { id: "band_dislocate", n: "Passages d’épaules avec élastique ou bâton", t: "w", sec: 40, z: ["push_v", "pull_v", "shoulders"] },
   { id: "hip_circles", n: "Cercles de hanches", t: "w", sec: 30, z: ["squat", "hinge", "lunge", "glutes"] },
@@ -470,7 +477,7 @@ export const MOBILITY = [
   { id: "pec_wall", n: "Étirement des pectoraux contre un mur", t: "s", sec: 60, uni: true, z: ["push_h", "push_v"] },
   { id: "lat_stretch", n: "Étirement du grand dorsal (posture de l’enfant bras tendus)", t: "s", sec: 60, z: ["pull_v", "pull_h", "push_v"] },
   { id: "triceps_str", n: "Étirement des triceps derrière la tête", t: "s", sec: 40, uni: true, z: ["arms_tri", "push_v"] },
-  { id: "cross_body", n: "Étirement de l’arrière d’épaule bras croisé", t: "s", sec: 40, uni: true, z: ["pull_h", "shoulders", "arms_bi"] },
+  { id: "cross_body", n: "Étirement de l’arrière d’épaule bras croisé", t: "s", sec: 40, uni: true, z: ["pull_h", "shoulders", "arms_bi", "traps"] },
   { id: "child_pose", n: "Posture de l’enfant", t: "s", sec: 60, z: ["core", "core_rot", "hinge", "*"] },
   { id: "breathing", n: "Respiration lente allongé (inspire 4 s, expire 6 s)", t: "s", sec: 60, z: ["*"] },
   // Posture (option du profil) : utilisés seulement par l'échauffement postural et la séance « Mobilité posture ».

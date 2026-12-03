@@ -5,6 +5,7 @@
 import { MOBILITY } from "./data.js";
 import { rng, eqOn } from "./engine.js";
 import { candidates, buildItem, groupSec, cooldown, cardioWarm, exById } from "./strength.js";
+import { typeOf } from "./zones.js";
 
 const mob = Object.fromEntries(MOBILITY.map((m) => [m.id, m]));
 
@@ -37,6 +38,7 @@ export function correctiveGroup(ctx, used, opts = {}) {
   used.add(back.id);
   const A = buildItem(back, spec, ["shoulders"], ctx);
   A.sets = spec.sets;
+  A.ty = typeOf(back);
   if (opts.short) return { kind: "single", items: [A], posture: true };
   // Fessiers seulement avec une charge (hip thrust) ; sinon gainage antérieur (dead bug, bird dog), plus court.
   const second = (!opts.lowerDone && ctx.R.chance(0.5) && pickFrom(GLUTE_IDS, ctx, used)) || pickFrom(CORE_IDS, ctx, used);
@@ -44,6 +46,7 @@ export function correctiveGroup(ctx, used, opts = {}) {
   used.add(second.id);
   const B = buildItem(second, spec, [second.id === "fam:bridge" ? "glutes" : exById[second.id].p], ctx);
   B.sets = spec.sets;
+  B.ty = typeOf(second);
   return { kind: "superset", items: [A, B], sets: spec.sets, rest: spec.rest, posture: true };
 }
 

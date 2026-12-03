@@ -169,7 +169,9 @@ function listStep(step, prog, next, nextStep, members, place) {
     h("button", { class: "btn ghost wide", onclick: next }, step.last ? t("J’ai terminé") : t("Passer à la suite"), icon("chevron", 16)));
 }
 
-// Ajustement des charges réellement utilisées.
+// Ajustement des charges réellement utilisées. Clé propre à chaque exercice : dans un superset ou un circuit,
+// ajuster A1 ne touche pas A2.
+const ik = (key, gr, i) => (gr.kind === "single" ? key : key + "#" + i);
 function adjFor(prog, key, pid, per) {
   prog.adj = prog.adj || {};
   const a = prog.adj[key + "|" + pid];
@@ -276,7 +278,7 @@ function upNextCard(label, tag, item, prog, key, members, place) {
 }
 // Aperçu d'une étape à venir (premier exercice d'un bloc, ou titre de l'étape).
 function upNextStep(st2, prog, members, place) {
-  if (st2.k === "group") return upNextCard(st2.title, tagOf(st2, st2.gr, 0), st2.gr.items[0], prog, st2.key, members, place);
+  if (st2.k === "group") return upNextCard(st2.title, tagOf(st2, st2.gr, 0), st2.gr.items[0], prog, ik(st2.key, st2.gr, 0), members, place);
   return h("section", { class: "upnext" }, h("div", { class: "un-head" }, h("span", { class: "un-label" }, t("À suivre"))), h("div", { class: "un-main" }, h("span", { class: "un-name" }, st2.title)));
 }
 function stepTeaser(st2, members) {
@@ -319,6 +321,7 @@ function groupStep(step, prog, members, place, next, nextStep) {
   const nSets = gr.kind === "circuit" ? gr.rounds : gr.kind === "superset" ? gr.sets : gr.items[0].sets;
   const idx = gr.kind === "single" ? 0 : g.phase;
   const item = gr.items[idx];
+  const iKey = ik(key, gr, idx);
   const ex = exById[item.per[members[0].id] ? item.per[members[0].id].ex : item.ex] || exById[item.ex];
   const done = g.set >= nSets;
   const solo = members.length === 1;
@@ -333,7 +336,7 @@ function groupStep(step, prog, members, place, next, nextStep) {
       : gr.kind === "superset" ? t("Tour {i} sur {n}", { i: g.set + 1, n: nSets }) : t("Série {i} sur {n}", { i: g.set + 1, n: nSets });
     box.appendChild(restPanel(g, () => { g.rest = null; g.t0 = now(); persist(); A.render(); }, {
       feel: gr.kind === "circuit" || g.rest.short ? null : feelBlock(prog, g, members, gr.kind === "superset" ? t("Comment était ce tour ?") : null),
-      upnext: upNextCard(lab, tagOf(step, gr, nIdx), nItem, prog, key, members, place),
+      upnext: upNextCard(lab, tagOf(step, gr, nIdx), nItem, prog, ik(key, gr, nIdx), members, place),
     }));
     return box;
   }
@@ -385,7 +388,7 @@ function groupStep(step, prog, members, place, next, nextStep) {
   // Objectif de la série
   if (solo) {
     const p = members[0];
-    const ps = presc(prog, key, item, p, place);
+    const ps = presc(prog, iKey, item, p, place);
     if (ps) {
       const { per, a } = ps;
       const isSec = !!per.sec;
@@ -399,12 +402,12 @@ function groupStep(step, prog, members, place, next, nextStep) {
       const pl = progLong(per.prog);
       const notes = [per.note ? tx(per.note) : null, per.info ? tx(per.info) : null, ps.per.ex !== item.ex ? t(ps.ex.n) : null].filter(Boolean);
       if (pl || notes.length) box.appendChild(h("div", { class: "goal-notes" }, pl ? h("span", { class: "prog-chip" }, icon("bolt", 14), pl) : null, notes.map((n) => h("span", { class: "muted small" }, n))));
-      if (per.kg !== undefined || per.reps) box.appendChild(h("button", { class: "link small adj-link", onclick: () => openAdjust(prog, key, item, p, place) }, icon("edit", 14), t("Ajuster charge ou répétitions")));
+      if (per.kg !== undefined || per.reps) box.appendChild(h("button", { class: "link small adj-link", onclick: () => openAdjust(prog, iKey, item, p, place) }, icon("edit", 14), t("Ajuster charge ou répétitions")));
     }
   } else {
     const lines = h("div", { class: "per" });
     for (const p of members) {
-      const ps = presc(prog, key, item, p, place);
+      const ps = presc(prog, iKey, item, p, place);
       if (!ps) continue;
       const { per, a } = ps;
       const pg = progShort(per.prog);
@@ -416,13 +419,13 @@ function groupStep(step, prog, members, place, next, nextStep) {
           ps.side && ps.side.length ? h("div", { class: "muted small" }, t("Disques : {p}", { p: platesText(ps.side) })) : null,
           per.note ? h("div", { class: "note small" }, tx(per.note)) : null,
           per.info ? h("div", { class: "muted small" }, tx(per.info)) : null),
-        per.kg !== undefined || per.reps ? h("button", { class: "btn ghost small", onclick: () => openAdjust(prog, key, item, p, place) }, icon("edit", 14), t("Ajuster")) : null));
+        per.kg !== undefined || per.reps ? h("button", { class: "btn ghost small", onclick: () => openAdjust(prog, iKey, item, p, place) }, icon("edit", 14), t("Ajuster")) : null));
     }
     box.appendChild(h("section", { class: "card" }, lines));
   }
 
   const complete = () => {
-    const ents = logSet(prog, item, members, key);
+    const ents = logSet(prog, item, members, iKey);
     g.lastLog = gr.kind === "superset" && g.phase === 1 ? (g.lastLog || []).concat(ents) : ents;
     g.t0 = null;
     if (gr.kind === "single") {
@@ -443,8 +446,8 @@ function groupStep(step, prog, members, place, next, nextStep) {
 
   // Ce qui vient après cette série
   const after = (() => {
-    if (gr.kind === "superset" && g.phase === 0) { const it2 = gr.items[1]; const ps = presc(prog, key, it2, members[0], place); return tagOf(step, gr, 1) + " · " + t(ps.ex.n) + (solo ? " · " + shortTxt(ps) : ""); }
-    if (gr.kind === "circuit" && g.phase < gr.items.length - 1) { const it2 = gr.items[g.phase + 1]; const ps = presc(prog, key, it2, members[0], place); return t(ps.ex.n) + (solo ? " · " + shortTxt(ps) : ""); }
+    if (gr.kind === "superset" && g.phase === 0) { const it2 = gr.items[1]; const ps = presc(prog, ik(key, gr, 1), it2, members[0], place); return tagOf(step, gr, 1) + " · " + t(ps.ex.n) + (solo ? " · " + shortTxt(ps) : ""); }
+    if (gr.kind === "circuit" && g.phase < gr.items.length - 1) { const it2 = gr.items[g.phase + 1]; const ps = presc(prog, ik(key, gr, g.phase + 1), it2, members[0], place); return t(ps.ex.n) + (solo ? " · " + shortTxt(ps) : ""); }
     if (g.set + 1 < nSets) return gr.kind === "single" ? t("Repos {d}, puis série {i} sur {n}", { d: fmtDur(restOf()), i: g.set + 2, n: nSets }) : t("Repos {d}, puis tour {i} sur {n}", { d: fmtDur(restOf()), i: g.set + 2, n: nSets });
     return nextStep ? stepTeaser(nextStep, members) : t("Fin de la séance");
   })();

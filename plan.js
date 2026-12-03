@@ -7,7 +7,8 @@ import { ZONES, PACES, zoneMinutes, resShort, blockTargets, cueText, terrainName
 import { wmById, rerollWod, rerollRenfo, wodRepsText, wodName, renfoName, warmItemName, wodBriefing, wodPacing } from "./wod.js";
 import { fmtDur, fmtMin, platesText } from "./engine.js";
 import { t, tx, plural, w as wFmt } from "./i18n.js";
-import { ssFocusName, ssGoalName, rpeOf } from "./superset.js";
+import { ssGoalName, rpeOf } from "./superset.js";
+import { focusLabel } from "./zones.js";
 import { progLong } from "./progress.js";
 import { guideBlock, guideName } from "./guideui.js";
 
@@ -23,7 +24,7 @@ export function planTitle(plan) {
   if (plan.module === "mobilite") return t("Mobilité posture");
   return plan.title || "";
 }
-export const ssTitle = (params) => t(ssGoalName(params.goal)) + " · " + t(ssFocusName(params.focus));
+export const ssTitle = (params) => t(ssGoalName(params.goal)) + " · " + focusLabel(params);
 export const isStrength = (m) => m === "force" || m === "superset";
 export const modName = (k) => t(MODULES[k].n);
 // Nom de l'espace d'une séance : module ou « Sur mesure ».
@@ -199,7 +200,7 @@ function supersetNote(plan) {
       h("li", null, t("Enchaîne A1 puis A2 sans pause, repos seulement après A2.")),
       h("li", null, t("RPE {r} : à la fin de la série, tu pourrais encore faire {n} répétitions propres.", { r: rpe, n: 10 - rpe })),
       h("li", null, t("Charge trop facile ou trop dure ? Corrige-la avec « Ajuster » pendant la séance et indique ton ressenti à la fin : Vamoz recalcule tes charges pour la suivante."))),
-    plan.short ? h("p", { class: "note small" }, t("Peu d’exercices possibles avec le matériel de ce lieu : la séance est plus courte que prévu.")) : null);
+    plan.short ? h("p", { class: "note small" }, plan.shortZones ? t(SHORT_ZONES) : t("Peu d’exercices possibles avec le matériel de ce lieu : la séance est plus courte que prévu.")) : null);
 }
 
 // Option posture : ce que l'option change dans la séance.
@@ -228,8 +229,10 @@ function mobilityBody(plan) {
   return box;
 }
 
+const SHORT_ZONES = "Toutes les zones choisies sont couvertes sans répéter un type de mouvement : la séance est plus courte que prévu. Ajoute une zone pour la remplir.";
 function forceBody(plan, members, place) {
   const box = h("div", { class: "plan-body" });
+  if (plan.module === "force" && !plan.custom && plan.short) box.appendChild(h("p", { class: "note small" }, plan.shortZones ? t(SHORT_ZONES) : t("Peu d’exercices possibles avec le matériel de ce lieu : la séance est plus courte que prévu.")));
   if (plan.module === "superset") box.appendChild(supersetNote(plan));
   if (plan.posture) box.appendChild(postureNote(plan, members));
   if (plan.warm.length) box.appendChild(listCard(t("Échauffement"), plan.warm));
@@ -372,6 +375,7 @@ export function briefingBox(w, members, opts = {}) {
 
 function wodBody(plan, members, place) {
   const box = h("div", { class: "plan-body board-body" });
+  if (plan.long) box.appendChild(h("p", { class: "warn-box small" }, t("Ce WOD demande plus de temps que la durée choisie : prévois environ {n} min.", { n: Math.round(plan.est / 60) })));
   box.appendChild(listCard(t("Échauffement"), plan.warm));
   if (plan.renfo) {
     const it = plan.renfo.item;

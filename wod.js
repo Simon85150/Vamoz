@@ -225,9 +225,12 @@ function buildWod(fmt, minutes, ctx) {
   return w;
 }
 
-function buildBenchmark(id, ctx) {
+// room : minutes disponibles pour le WOD ; au hasard, on prend un benchmark qui tient dans ce temps.
+const benchMinutes = (b, ctx) => (b.fmt === "amrap" ? b.dur : Math.round(b.capMin * [1.3, 1.15, 1][ctx.g.minLevel - 1]));
+function buildBenchmark(id, ctx, room) {
   const avail = BENCHMARKS.filter((b) => b.items.every((it) => moveAvail(wmById[it.m], ctx.place, ctx.n, b.fmt, ctx.team, 1)));
-  const b = (id && avail.find((x) => x.id === id)) || (avail.length ? ctx.R.pick(avail) : null);
+  const fit = room ? avail.filter((b) => benchMinutes(b, ctx) <= room) : avail;
+  const b = (id && avail.find((x) => x.id === id)) || (fit.length ? ctx.R.pick(fit) : avail.length ? ctx.R.pick(avail) : null);
   if (!b) return null;
   const w = { fmt: b.fmt, bench: b.id, items: [] };
   for (const it of b.items) {
@@ -288,7 +291,7 @@ export function genWod({ members, place, params, seed }) {
   const ctx = { R, members, place, n, team, g, readiness, nBars: eqQty(place, "bb") };
   const warmMin = D <= 30 ? 6 : 8;
   let coolMin = D <= 30 ? 3 : 4;
-  const renfoOn = params.renfo !== false && D >= 35;
+  let renfoOn = params.renfo !== false && D >= 35;
   let renfoMin = renfoOn ? clamp(Math.round((D - warmMin - coolMin) * 0.35), 10, 20) : 0;
   let wodMin = D - warmMin - coolMin - renfoMin - (renfoOn ? 2 : 1);
   if (wodMin > 30) { const extra = wodMin - 30; wodMin = 30; if (renfoOn) { const add = Math.min(25 - renfoMin, extra); renfoMin += add; coolMin += Math.min(6, extra - add); } else coolMin += Math.min(6, extra); }
@@ -296,7 +299,7 @@ export function genWod({ members, place, params, seed }) {
   let fmt = params.format || "auto";
   let w = null;
   if (fmt === "benchmark") {
-    w = buildBenchmark(params.benchmark, { ...ctx, fmt: "fortime" });
+    w = buildBenchmark(params.benchmark, { ...ctx, fmt: "fortime" }, D - warmMin - coolMin - 1);
     if (w) {
       const need = wodMinutes(w);
       if (need > wodMin && renfoOn) { const cut = Math.min(renfoMin - 8, need - wodMin); renfoMin -= Math.max(0, cut); }
@@ -315,7 +318,11 @@ export function genWod({ members, place, params, seed }) {
   finalize(w, ctx);
   // Le renfo et le retour au calme absorbent l'écart entre le temps prévu et la durée réelle du WOD.
   const wodActual = wodMinutes(w);
+  // Pas assez de place pour un renfo d'au moins 8 min (benchmark long) : on le retire plutôt que de dépasser.
+  if (renfoOn && D - warmMin - coolMin - wodActual - 2 < 8) renfoOn = false;
   if (renfoOn) renfoMin = clamp(D - warmMin - coolMin - wodActual - 2, 8, 25);
+  // WOD plus long que la séance (benchmark choisi à la main) : retour au calme raccourci au minimum.
+  if (!renfoOn && warmMin + coolMin + wodActual + 1 > D) coolMin = Math.max(2, D - warmMin - wodActual - 1);
 
   // Partie renfo : un mouvement de force qui ne double pas le WOD.
   let renfo = null;
@@ -379,7 +386,7 @@ export function genWod({ members, place, params, seed }) {
   return {
     module: "wod", seed, params: { ...params, duration: D, format: params.format || "auto" }, title: "WOD · " + w.name,
     members: members.map((p) => p.id), placeId: place.id, est,
-    warm, renfo, wod: w, finisher, cool, caution: members.some((p) => p.caution),
+    warm, renfo, wod: w, finisher, cool, caution: members.some((p) => p.caution), long: est > D * 60 + 60,
   };
 }
 
@@ -391,7 +398,18 @@ export function rerollWod(plan, members, place) {
   plan.cool = fresh.cool;
   plan.title = fresh.title;
   plan.warm[plan.warm.length - 1] = fresh.warm[fresh.warm.length - 1];
-  plan.est = fresh.est - (fresh.renfo ? fresh.renfo.minutes * 60 : 0) + (plan.renfo ? plan.renfo.minutes * 60 : 0);
+  // Le renfo garde son exercice, mais prend la durée calculée pour le nouveau WOD (sinon la séance déborde).
+  if (!fresh.renfo) plan.renfo = null;
+  else if (!plan.renfo || plan.renfo.kind !== fresh.renfo.kind) plan.renfo = fresh.renfo;
+  else {
+    plan.renfo.minutes = fresh.renfo.minutes;
+    plan.renfo.name = fresh.renfo.name;
+    plan.renfo.item.sets = fresh.renfo.item.sets;
+    plan.renfo.item.rest = fresh.renfo.item.rest;
+    if (plan.renfo.kind === "emom") plan.renfo.item.emom = fresh.renfo.item.emom;
+  }
+  plan.est = fresh.est;
+  plan.long = fresh.long;
   return plan;
 }
 

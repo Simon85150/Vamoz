@@ -5,7 +5,7 @@ import { t, kgOf } from "./i18n.js";
 
 // Clé conservée depuis la version « Vif » : les données déjà enregistrées sur le téléphone restent lisibles.
 const KEY = "vif.v1";
-export const VERSION = "1.7.0";
+export const VERSION = "1.8.0";
 const COLORS = ["#D4FF3A", "#3AE0FF", "#FF6A3D", "#B69CFF", "#FFB020", "#4DFFA6", "#FF7AC6", "#7AA8FF"];
 // Couleurs des versions précédentes → équivalents lumineux (lisibles avec une initiale sombre).
 const OLD_COLORS = { "#2F6BFF": "#7AA8FF", "#E5484D": "#FF6A3D", "#12A150": "#4DFFA6", "#F5A524": "#FFB020", "#8E4EC6": "#B69CFF", "#0EA5B7": "#3AE0FF", "#D6409F": "#FF7AC6", "#6E56CF": "#B69CFF" };

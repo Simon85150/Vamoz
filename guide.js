@@ -118,6 +118,9 @@ export const GUIDE = {
   rear_delt_fly: G(["delp", "ubk"], ["trap"], ["Buste penché, dos plat, haltères sous les épaules.", "Écarte les bras sur les côtés, coudes légèrement fléchis.", "Serre les omoplates en haut, redescends lentement."]),
   face_pull: G(["delp", "ubk"], ["trap"], ["Corde ou élastique ancré à hauteur de visage.", "Tire vers le visage en écartant les mains, coudes hauts.", "Termine mains à hauteur des oreilles, puis reviens lentement."]),
   band_pull_apart: G(["delp", "ubk"], ["trap"], ["Élastique tenu bras tendus devant toi.", "Écarte les mains jusqu’à toucher la poitrine avec l’élastique.", "Reviens lentement, épaules basses."]),
+  db_shrug: G(["trap"], ["fore"], ["Debout, haltères le long du corps, bras tendus.", "Monte les épaules droit vers les oreilles et tiens 1 seconde.", "Redescends lentement, sans rouler les épaules."]),
+  bb_shrug: G(["trap"], ["fore"], ["Barre devant les cuisses, prise largeur d’épaules.", "Monte les épaules vers les oreilles et tiens 1 seconde.", "Redescends lentement, bras toujours tendus."]),
+  band_shrug: G(["trap"], [], ["Debout sur l’élastique, une poignée dans chaque main.", "Monte les épaules vers les oreilles et tiens 2 secondes.", "Redescends lentement."]),
   ytw: G(["ubk", "delp"], ["trap", "lbk"], ["À plat ventre, front au sol, pouces vers le ciel.", "Lève les bras en Y, puis en T, puis en W, 2 secondes chacun.", "Épaules basses : ce sont les omoplates qui travaillent."]),
   // ---------- Mollets ----------
   calf_raise: G(["calf"], [], ["Sur le bord d’une marche si possible.", "Monte sur la pointe des pieds le plus haut possible.", "Tiens 1 seconde, puis descends sous le niveau de la marche."]),
